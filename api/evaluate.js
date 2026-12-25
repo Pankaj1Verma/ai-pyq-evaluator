@@ -9,14 +9,28 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { question, maxMarks, rubric, activeTab, textAnswer, imageBase64, imageMimeType } = req.body;
+    const {
+      questionTab,
+      question,
+      questionBase64,
+      questionMimeType,
+      maxMarks,
+      rubric,
+      answerTab,
+      textAnswer,
+      answerBase64,
+      answerMimeType
+    } = req.body;
 
     const prompt = `You are a strict university exam evaluator.
-Question: ${question}
 Maximum Marks: ${maxMarks}
 ${rubric ? `Marking Scheme / Key Points: ${rubric}` : ''}
 
-Evaluate the student's answer accurately. If an image is provided, read the handwritten text carefully first.
+Instructions:
+1. First, carefully read the Question (provided either as text, an image, or a PDF).
+2. Next, carefully read the Student's Answer (provided either as typed text, a handwritten photo, or a PDF).
+3. Evaluate the student's answer accurately against the question and marking scheme.
+
 Return ONLY a valid JSON object matching this exact schema:
 {
   "score": number,
@@ -28,19 +42,34 @@ Return ONLY a valid JSON object matching this exact schema:
 
     const parts = [{ text: prompt }];
 
-    if (activeTab === 'text') {
-      parts.push({ text: `Student's Typed Answer:\n${textAnswer}` });
+    // 1. Add Question (Text, Image, or PDF)
+    if (questionTab === 'text') {
+      parts.push({ text: `Question:\n${question}` });
     } else {
+      parts.push({ text: 'The Question is provided in the following attached file:' });
       parts.push({
         inlineData: {
-          mimeType: imageMimeType,
-          data: imageBase64
+          mimeType: questionMimeType,
+          data: questionBase64
+        }
+      });
+    }
+
+    // 2. Add Student Answer (Text, Image, or PDF)
+    if (answerTab === 'text') {
+      parts.push({ text: `Student's Typed Answer:\n${textAnswer}` });
+    } else {
+      parts.push({ text: "The Student's Answer is provided in the following attached file:" });
+      parts.push({
+        inlineData: {
+          mimeType: answerMimeType,
+          data: answerBase64
         }
       });
     }
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
