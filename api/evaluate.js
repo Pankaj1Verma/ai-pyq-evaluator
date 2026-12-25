@@ -21,7 +21,16 @@ export default async function handler(req, res) {
       textAnswer,
       answerBase64,
       answerMimeType
-    } = req.body;
+    } = req.body || {};
+
+    // Basic payload guard for oversized base64 attachments
+    const qSize = typeof questionBase64 === 'string' ? questionBase64.length : 0;
+    const aSize = typeof answerBase64 === 'string' ? answerBase64.length : 0;
+    if (qSize + aSize > 5_500_000) {
+      return res.status(413).json({
+        error: 'Attached PDF/photo payload is too large for serverless processing. Upload smaller or fewer pages.'
+      });
+    }
 
     const marksInstruction = maxMarks
       ? `Maximum Marks (Fixed by User): ${maxMarks}`
@@ -34,7 +43,7 @@ export default async function handler(req, res) {
     const prompt = `You are a strict university exam evaluator.
 ${marksInstruction}
 ${questionFilterInstruction}
-${rubric ? `Marking Scheme / Key Points: \${rubric}` : ''}
+${rubric ? `Marking Scheme / Key Points: ${rubric}` : ''}
 
 Instructions:
 1. Carefully read the Question / Question Paper (provided as text, image, or PDF).
@@ -61,10 +70,9 @@ Return ONLY a valid JSON object matching this exact schema:
 
     const parts = [{ text: prompt }];
 
-    // 1. Add Question (Text, Image, or PDF)
     if (questionTab === 'text') {
-      parts.push({ text: `Question:\n${question}` });
-    } else {
+      parts.push({ text: `Question:\n${question || ''}` });
+    } else if (questionBase64 && questionMimeType) {
       parts.push({ text: 'The Question / Question Paper is provided in the following attached file:' });
       parts.push({
         inlineData: {
@@ -74,10 +82,9 @@ Return ONLY a valid JSON object matching this exact schema:
       });
     }
 
-    // 2. Add Student Answer (Text, Image, or PDF)
     if (answerTab === 'text') {
-      parts.push({ text: `Student's Typed Answer:\n${textAnswer}` });
-    } else {
+      parts.push({ text: `Student's Typed Answer:\n${textAnswer || ''}` });
+    } else if (answerBase64 && answerMimeType) {
       parts.push({ text: "The Student's Answer is provided in the following attached file:" });
       parts.push({
         inlineData: {
@@ -87,30 +94,62 @@ Return ONLY a valid JSON object matching this exact schema:
       });
     }
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            responseMimeType: 'application/json'
-          }
-        })
-      }
-    );
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
 
-    const data = await response.json();
-    if (!response.ok) {
-      return res.status(response.status).json({ error: data.error?.message || 'Gemini API failed.' });
+    let response;
+    try {
+      response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              responseMimeType: 'application/json'
+            }
+          })
+        }
+      );
+    } finally {
+      clearTimeout(timeoutId);
     }
 
-    const rawJson = data.candidates[0].content.parts[0].text;
-    const result = JSON.parse(rawJson);
-    return res.status(200).json(result);
+    const rawText = await response.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      return res.status(502).json({ error: 'Invalid response format received from Gemini API.' });
+    }
 
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: data?.error?.message || 'Gemini API request failed.'
+      });
+    }
+
+    const modelText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!modelText) {
+      return res.status(502).json({ error: 'Gemini returned an empty evaluation response.' });
+    }
+
+    let result;
+    try {
+      result = JSON.parse(modelText);
+    } catch {
+      return res.status(502).json({ error: 'Failed to parse structured JSON evaluation from Gemini.' });
+    }
+
+    return res.status(200).json(result);
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    if (err?.name === 'AbortError') {
+      return res.status(504).json({
+        error: 'Evaluation timed out. Try a smaller PDF or specify fewer Question Numbers.'
+      });
+    }
+    return res.status(500).json({ error: err?.message || 'Unexpected server error.' });
   }
 }
