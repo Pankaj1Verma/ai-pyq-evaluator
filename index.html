@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI PYQ & Answer Evaluator</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Remix Icons CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" rel="stylesheet" />
+  <style>
+    .fade-in {
+      animation: fadeIn 0.35s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased">
+
+  <!-- Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-lg shadow-sm">
+          <i class="ri-sparkling-2-fill"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-tight">AI PYQ Evaluator</h1>
+          <p class="text-xs text-slate-500">Handwritten & Typed Answer Checker</p>
+        </div>
+      </div>
+
+      <span class="px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">
+        <i class="ri-shield-check-line mr-1"></i>AI Ready
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-5xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Input Form -->
+    <section class="lg:col-span-7 space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+        
+        <!-- Sample PYQ Selector -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <label class="text-sm font-semibold text-slate-800">1. Question Details</label>
+          <select
+            id="samplePyqSelect"
+            onchange="loadSamplePyq()"
+            class="text-xs bg-indigo-50 text-indigo-700 font-medium border border-indigo-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="">-- Load Sample PYQ --</option>
+            <option value="q1">Explain Backpropagation algorithm in Neural Networks. (10 Marks)</option>
+            <option value="q2">Differentiate between TCP and UDP with suitable examples. (5 Marks)</option>
+            <option value="q3">Explain Divide and Conquer strategy using Merge Sort. (10 Marks)</option>
+          </select>
+        </div>
+
+        <!-- Question Input -->
+        <div>
+          <textarea
+            id="questionInput"
+            rows="2"
+            placeholder="Apna PYQ question yahan type ya paste karein..."
+            class="w-full p-3 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Max Marks & Optional Rubric -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Max Marks</label>
+            <input
+              type="number"
+              id="maxMarksInput"
+              value="10"
+              min="1"
+              max="100"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Marking Scheme / Keywords (Optional)</label>
+            <input
+              type="text"
+              id="rubricInput"
+              placeholder="e.g., Definition 2m, Diagram 3m, Steps 5m"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <!-- Answer Input Tabs -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <label class="text-sm font-semibold text-slate-800">2. Student Answer</label>
+            <div class="inline-flex bg-slate-100 p-1 rounded-lg">
+              <button
+                type="button"
+                id="tabText"
+                onclick="switchTab('text')"
+                class="px-3 py-1 text-xs font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition"
+              >
+                <i class="ri-keyboard-line mr-1"></i>Type Answer
+              </button>
+              <button
+                type="button"
+                id="tabImage"
+                onclick="switchTab('image')"
+                class="px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition"
+              >
+                <i class="ri-image-add-line mr-1"></i>Upload Photo
+              </button>
+            </div>
+          </div>
+
+          <!-- Text Answer Panel -->
+          <div id="panelText">
+            <textarea
+              id="answerTextInput"
+              rows="7"
+              placeholder="Apna answer yahan likhein..."
+              class="w-full p-3 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            ></textarea>
+          </div>
+
+          <!-- Image Upload Panel -->
+          <div id="panelImage" class="hidden">
+            <label
+              for="answerImageInput"
+              class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer bg-slate-50 hover:bg-slate-100 transition relative overflow-hidden"
+            >
+              <div id="uploadPlaceholder" class="flex flex-col items-center justify-center text-center p-4">
+                <i class="ri-upload-cloud-2-line text-3xl text-indigo-500 mb-2"></i>
+                <p class="text-sm font-medium text-slate-700">Click to upload handwritten sheet</p>
+                <p class="text-xs text-slate-400 mt-1">PNG, JPG, WEBP (Clear lighting recommended)</p>
+              </div>
+              <img id="imagePreview" class="hidden w-full h-full object-contain p-2" alt="Answer Preview" />
+              <input id="answerImageInput" type="file" accept="image/*" class="hidden" onchange="previewImage(event)" />
+            </label>
+            <button
+              id="clearImageBtn"
+              onclick="clearImage()"
+              class="hidden mt-2 text-xs text-red-600 font-medium hover:underline"
+            >
+              <i class="ri-delete-bin-line"></i> Remove Photo
+            </button>
+          </div>
+        </div>
+
+        <!-- Error Message Box -->
+        <div id="errorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+
+        <!-- Submit Button -->
+        <button
+          id="evaluateBtn"
+          onclick="evaluateAnswer()"
+          class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <i class="ri-magic-line text-lg"></i>
+          <span>Evaluate Answer with AI</span>
+        </button>
+
+      </div>
+    </section>
+
+    <!-- Right Column: Evaluation Result -->
+    <section class="lg:col-span-5">
+      <!-- Empty State -->
+      <div id="emptyState" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center h-full flex flex-col items-center justify-center min-h-[380px]">
+        <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-2xl mb-4">
+          <i class="ri-file-check-line"></i>
+        </div>
+        <h2 class="text-base font-bold text-slate-800">Evaluation Report</h2>
+        <p class="text-sm text-slate-500 mt-1 max-w-xs">
+          Left side mein question aur apna answer daalein. AI marks, missing points aur model answer yahan show karega.
+        </p>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loadingState" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center h-full flex flex-col items-center justify-center min-h-[380px]">
+        <div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+        <h2 class="text-base font-bold text-slate-800">Checking your answer...</h2>
+        <p class="text-xs text-slate-500 mt-1">AI handwriting aur marking scheme analyze kar raha hai.</p>
+      </div>
+
+      <!-- Result Card -->
+      <div id="resultCard" class="hidden fade-in bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Score Header -->
+        <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Final Score</p>
+            <div class="flex items-baseline gap-1 mt-0.5">
+              <span id="scoreValue" class="text-3xl font-extrabold text-white">0</span>
+              <span id="maxScoreValue" class="text-sm text-slate-400 font-medium">/ 10</span>
+            </div>
+          </div>
+          <span id="gradeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            Good Job
+          </span>
+        </div>
+
+        <div class="p-5 space-y-4 text-sm">
+          <!-- Strengths -->
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5 mb-2">
+              <i class="ri-checkbox-circle-fill text-base"></i> Strengths (Sahi Points)
+            </h3>
+            <ul id="strengthsList" class="space-y-1.5 text-slate-700 list-disc pl-5 text-xs leading-relaxed"></ul>
+          </div>
+
+          <!-- Missing Points -->
+          <div class="pt-2 border-t border-slate-100">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-rose-700 flex items-center gap-1.5 mb-2">
+              <i class="ri-error-warning-fill text-base"></i> Missing Points (Kahan Marks Kate)
+            </h3>
+            <ul id="missingList" class="space-y-1.5 text-slate-700 list-disc pl-5 text-xs leading-relaxed"></ul>
+          </div>
+
+          <!-- Improvement Tips -->
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <h3 class="text-xs font-bold text-amber-800 flex items-center gap-1.5 mb-1">
+              <i class="ri-lightbulb-flash-fill text-sm"></i> Examiner's Tip
+            </h3>
+            <p id="tipsText" class="text-xs text-amber-900 leading-relaxed"></p>
+          </div>
+
+          <!-- Collapsible Model Answer -->
+          <details class="group border border-slate-200 rounded-xl overflow-hidden">
+            <summary class="flex items-center justify-between p-3 bg-slate-50 cursor-pointer text-xs font-bold text-slate-800 hover:bg-slate-100 transition">
+              <span><i class="ri-book-open-line mr-1.5 text-indigo-600"></i>View Ideal Model Answer</span>
+              <i class="ri-arrow-down-s-line text-base transition-transform group-open:rotate-180"></i>
+            </summary>
+            <div id="modelAnswerText" class="p-3.5 text-xs text-slate-700 leading-relaxed bg-white border-t border-slate-200 whitespace-pre-line"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- JavaScript Logic -->
+  <script>
+    let activeTab = 'text';
+    let selectedFile = null;
+
+    const samplePYQs = {
+      q1: { q: 'Explain the Backpropagation algorithm in Artificial Neural Networks with its main steps.', m: 10, r: 'Definition 2m, Forward pass 3m, Error calculation & Weight update 5m' },
+      q2: { q: 'Differentiate between TCP and UDP protocols with at least 4 key points and examples.', m: 5, r: 'Connection type, Reliability, Speed, Examples' },
+      q3: { q: 'Explain the Divide and Conquer strategy using Merge Sort. Mention its time complexity.', m: 10, r: 'Divide-Conquer-Combine steps 4m, Example/Trace 4m, Time Complexity O(n log n) 2m' }
+    };
+
+    function loadSamplePyq() {
+      const val = document.getElementById('samplePyqSelect').value;
+      if (!val) return;
+      document.getElementById('questionInput').value = samplePYQs[val].q;
+      document.getElementById('maxMarksInput').value = samplePYQs[val].m;
+      document.getElementById('rubricInput').value = samplePYQs[val].r;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const tabText = document.getElementById('tabText');
+      const tabImage = document.getElementById('tabImage');
+      const panelText = document.getElementById('panelText');
+      const panelImage = document.getElementById('panelImage');
+
+      if (tab === 'text') {
+        tabText.className = 'px-3 py-1 text-xs font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition';
+        tabImage.className = 'px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+        panelText.classList.remove('hidden');
+        panelImage.classList.add('hidden');
+      } else {
+        tabImage.className = 'px-3 py-1 text-xs font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition';
+        tabText.className = 'px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+        panelImage.classList.remove('hidden');
+        panelText.classList.add('hidden');
+      }
+    }
+
+    function previewImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('imagePreview').src = e.target.result;
+        document.getElementById('imagePreview').classList.remove('hidden');
+        document.getElementById('uploadPlaceholder').classList.add('hidden');
+        document.getElementById('clearImageBtn').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+      selectedFile = null;
+      document.getElementById('answerImageInput').value = '';
+      document.getElementById('imagePreview').classList.add('hidden');
+      document.getElementById('uploadPlaceholder').classList.remove('hidden');
+      document.getElementById('clearImageBtn').classList.add('hidden');
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = (err) => reject(err);
+      });
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('errorBox').classList.add('hidden');
+    }
+
+    async function evaluateAnswer() {
+      hideError();
+      const question = document.getElementById('questionInput').value.trim();
+      const maxMarks = document.getElementById('maxMarksInput').value || 10;
+      const rubric = document.getElementById('rubricInput').value.trim();
+      const textAnswer = document.getElementById('answerTextInput').value.trim();
+
+      if (!question) return showError('Please enter a question.');
+      if (activeTab === 'text' && !textAnswer) return showError('Please type your answer.');
+      if (activeTab === 'image' && !selectedFile) return showError('Please upload a photo of your handwritten answer.');
+
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('resultCard').classList.add('hidden');
+      document.getElementById('loadingState').classList.remove('hidden');
+      document.getElementById('evaluateBtn').disabled = true;
+
+      try {
+        let imageBase64 = null;
+        let imageMimeType = null;
+
+        if (activeTab === 'image') {
+          imageBase64 = await fileToBase64(selectedFile);
+          imageMimeType = selectedFile.type;
+        }
+
+        const response = await fetch('/api/evaluate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question,
+            maxMarks,
+            rubric,
+            activeTab,
+            textAnswer,
+            imageBase64,
+            imageMimeType
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || 'Evaluation failed.');
+        }
+
+        renderResult(result, maxMarks);
+
+      } catch (err) {
+        showError('Error: ' + err.message);
+        document.getElementById('loadingState').classList.add('hidden');
+        document.getElementById('emptyState').classList.remove('hidden');
+      } finally {
+        document.getElementById('evaluateBtn').disabled = false;
+      }
+    }
+
+    function renderResult(res, maxMarks) {
+      document.getElementById('scoreValue').textContent = res.score;
+      document.getElementById('maxScoreValue').textContent = `/ ${maxMarks}`;
+
+      const percent = (res.score / maxMarks) * 100;
+      const badge = document.getElementById('gradeBadge');
+      if (percent >= 75) {
+        badge.textContent = 'Excellent';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      } else if (percent >= 45) {
+        badge.textContent = 'Average';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      } else {
+        badge.textContent = 'Needs Work';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+      }
+
+      document.getElementById('strengthsList').innerHTML = (res.strengths || [])
+        .map(item => `<li>${item}</li>`).join('');
+
+      document.getElementById('missingList').innerHTML = (res.missing_points || [])
+        .map(item => `<li>${item}</li>`).join('');
+
+      document.getElementById('tipsText').textContent = res.improvement_tips || 'Keep practicing!';
+      document.getElementById('modelAnswerText').textContent = res.model_answer || 'Not available.';
+
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('resultCard').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
