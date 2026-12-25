@@ -14,6 +14,7 @@ export default async function handler(req, res) {
       question,
       questionBase64,
       questionMimeType,
+      questionNo,
       maxMarks,
       rubric,
       answerTab,
@@ -22,18 +23,36 @@ export default async function handler(req, res) {
       answerMimeType
     } = req.body;
 
+    const marksInstruction = maxMarks
+      ? `Maximum Marks (Fixed by User): ${maxMarks}`
+      : `Maximum Marks: AUTO-DETECT directly from the Question Paper (e.g., 2, 5, 7, 10 marks written next to each question). If marks are not printed anywhere, assume 5 marks per question.`;
+
+    const questionFilterInstruction = questionNo
+      ? `Focus ONLY on Question "${questionNo}" from the Question Paper and evaluate the student's answer for it.`
+      : `Match every question attempted in the Student's Answer with the corresponding question and its printed marks in the Question Paper.`;
+
     const prompt = `You are a strict university exam evaluator.
-Maximum Marks: ${maxMarks}
-${rubric ? `Marking Scheme / Key Points: ${rubric}` : ''}
+${marksInstruction}
+${questionFilterInstruction}
+${rubric ? `Marking Scheme / Key Points: \${rubric}` : ''}
 
 Instructions:
-1. First, carefully read the Question (provided either as text, an image, or a PDF).
-2. Next, carefully read the Student's Answer (provided either as typed text, a handwritten photo, or a PDF).
-3. Evaluate the student's answer accurately against the question and marking scheme.
+1. Carefully read the Question / Question Paper (provided as text, image, or PDF).
+2. Carefully read the Student's Answer (provided as typed text, handwritten photo, or PDF).
+3. Evaluate each attempted question accurately against its specific max marks and calculate the final total.
 
 Return ONLY a valid JSON object matching this exact schema:
 {
-  "score": number,
+  "total_score": number,
+  "total_max_marks": number,
+  "breakdown": [
+    {
+      "question_label": "Q1 (or Question title)",
+      "score": number,
+      "max_marks": number,
+      "remarks": "1-line reason for marks awarded/deducted"
+    }
+  ],
   "strengths": ["string", "string"],
   "missing_points": ["string", "string"],
   "improvement_tips": "string",
@@ -46,7 +65,7 @@ Return ONLY a valid JSON object matching this exact schema:
     if (questionTab === 'text') {
       parts.push({ text: `Question:\n${question}` });
     } else {
-      parts.push({ text: 'The Question is provided in the following attached file:' });
+      parts.push({ text: 'The Question / Question Paper is provided in the following attached file:' });
       parts.push({
         inlineData: {
           mimeType: questionMimeType,
