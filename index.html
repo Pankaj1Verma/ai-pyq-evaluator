@@ -68,7 +68,7 @@
         <div id="qSection-pdf" class="hidden">
           <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-5 cursor-pointer hover:border-indigo-400 bg-slate-50">
             <span class="text-sm font-medium text-slate-700">Question Paper PDF select karein (.pdf)</span>
-            <span class="text-xs text-slate-400 mt-1">Max size: 3 MB</span>
+            <span class="text-xs text-slate-400 mt-1">Max size: 3 MB — Marks auto-detect ho jayenge</span>
             <input type="file" id="qPdfInput" accept="application/pdf" onchange="handleFileUpload(event, 'question', 'pdf')" class="hidden" />
           </label>
           <div id="qPdfPreview" class="hidden mt-2 p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-800 flex items-center justify-between">
@@ -77,15 +77,19 @@
           </div>
         </div>
 
-        <!-- Marks & Rubric -->
-        <div class="grid grid-cols-3 gap-3 pt-1">
+        <!-- Question No., Auto-Detect Marks & Rubric -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Max Marks</label>
-            <input type="number" id="maxMarks" value="5" min="1" max="100" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <label class="block text-xs font-medium text-slate-600 mb-1">Question No. (Optional)</label>
+            <input type="text" id="questionNo" placeholder="e.g. Q3 or All" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
           </div>
-          <div class="col-span-2">
-            <label class="block text-xs font-medium text-slate-600 mb-1">Marking Scheme / Keywords (Optional)</label>
-            <input type="text" id="rubric" placeholder="e.g. Definition, Diagram, Examples" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Max Marks (Auto)</label>
+            <input type="number" id="maxMarks" placeholder="Auto-detect" min="1" max="200" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Keywords (Optional)</label>
+            <input type="text" id="rubric" placeholder="e.g. Diagram, Steps" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
           </div>
         </div>
       </div>
@@ -151,7 +155,7 @@
         <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 font-bold text-xl">📄</div>
         <h3 class="font-semibold text-slate-800">Evaluation Report</h3>
         <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
-          Left side mein question aur apna answer (Text, Photo ya PDF) daalein. AI marks, missing points aur model answer yahan show karega.
+          Left side mein question aur apna answer (Text, Photo ya PDF) daalein. Marks auto-detect hokar question-wise report yahan show hogi.
         </p>
       </div>
 
@@ -159,17 +163,35 @@
       <div id="loadingState" class="hidden my-auto text-center py-12">
         <div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-3"></div>
         <p class="text-sm font-medium text-slate-700">AI aapka answer check kar raha hai...</p>
-        <p class="text-xs text-slate-400 mt-1">PDF/Photo padhne mein 5–10 second lag sakte hain</p>
+        <p class="text-xs text-slate-400 mt-1">PDF/Photo aur marks read karne mein 5–10 second lag sakte hain</p>
       </div>
 
       <!-- Result State -->
       <div id="resultState" class="hidden space-y-4">
+        <!-- Total Score Banner -->
         <div class="flex items-center justify-between bg-indigo-50 border border-indigo-100 rounded-xl p-4">
           <div>
-            <p class="text-xs font-medium text-indigo-600 uppercase tracking-wide">AI Score</p>
-            <p id="scoreText" class="text-3xl font-bold text-indigo-900 mt-0.5">0 / 5</p>
+            <p class="text-xs font-medium text-indigo-600 uppercase tracking-wide">Total AI Score</p>
+            <p id="scoreText" class="text-3xl font-bold text-indigo-900 mt-0.5">0 / 0</p>
           </div>
           <span id="percentBadge" class="px-3 py-1 rounded-full text-sm font-bold bg-indigo-600 text-white">0%</span>
+        </div>
+
+        <!-- Question-wise Breakdown Table -->
+        <div id="breakdownContainer" class="hidden">
+          <h4 class="text-xs font-bold uppercase tracking-wide text-slate-700 mb-2">Question-wise Breakdown</h4>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2 font-semibold">Question</th>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Marks</th>
+                  <th class="px-3 py-2 font-semibold">Remarks</th>
+                </tr>
+              </thead>
+              <tbody id="breakdownBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
         </div>
 
         <div>
@@ -204,16 +226,21 @@
     let answerBase64 = '';
     let answerMimeType = '';
 
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
     function setQuestionTab(tab) {
       questionTab = tab;
       ['text', 'image', 'pdf'].forEach(t => {
         document.getElementById(`qSection-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`qTab-${t}`);
-        if (t === tab) {
-          btn.className = 'px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm';
-        } else {
-          btn.className = 'px-2.5 py-1 rounded-md text-slate-600';
-        }
+        btn.className = t === tab
+          ? 'px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm'
+          : 'px-2.5 py-1 rounded-md text-slate-600';
       });
     }
 
@@ -222,11 +249,9 @@
       ['text', 'image', 'pdf'].forEach(t => {
         document.getElementById(`aSection-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`aTab-${t}`);
-        if (t === tab) {
-          btn.className = 'px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm';
-        } else {
-          btn.className = 'px-2.5 py-1 rounded-md text-slate-600';
-        }
+        btn.className = t === tab
+          ? 'px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm'
+          : 'px-2.5 py-1 rounded-md text-slate-600';
       });
     }
 
@@ -247,7 +272,6 @@
       const file = event.target.files[0];
       if (!file) return;
 
-      // 3 MB limit check for Vercel Serverless Function
       if (file.size > 3 * 1024 * 1024) {
         showError('File size 3 MB se zyada hai. Kripya 3 MB se chhoti photo ya PDF upload karein.');
         event.target.value = '';
@@ -301,11 +325,11 @@
     async function evaluateAnswer() {
       hideError();
       const question = document.getElementById('questionInput').value.trim();
-      const maxMarks = document.getElementById('maxMarks').value || 5;
+      const questionNo = document.getElementById('questionNo').value.trim();
+      const maxMarks = document.getElementById('maxMarks').value.trim();
       const rubric = document.getElementById('rubric').value.trim();
       const textAnswer = document.getElementById('answerInput').value.trim();
 
-      // Validation
       if (questionTab === 'text' && !question) {
         return showError('Kripya question type karein ya Photo/PDF upload karein.');
       }
@@ -319,7 +343,6 @@
         return showError('Kripya answer ki Photo ya PDF select karein.');
       }
 
-      // UI Loading State
       document.getElementById('emptyState').classList.add('hidden');
       document.getElementById('resultState').classList.add('hidden');
       document.getElementById('loadingState').classList.remove('hidden');
@@ -334,6 +357,7 @@
             question,
             questionBase64,
             questionMimeType,
+            questionNo,
             maxMarks,
             rubric,
             answerTab,
@@ -346,13 +370,31 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Evaluation failed');
 
-        // Render Result
-        document.getElementById('scoreText').textContent = `${data.score} / ${maxMarks}`;
-        const pct = Math.round((data.score / maxMarks) * 100);
+        const totalScore = Number(data.total_score ?? 0);
+        const totalMax = Number(data.total_max_marks || maxMarks || 0);
+        const pct = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
+
+        document.getElementById('scoreText').textContent = `${totalScore} / ${totalMax}`;
         document.getElementById('percentBadge').textContent = `${pct}%`;
 
-        document.getElementById('strengthsList').innerHTML = (data.strengths || []).map(s => `<li>${s}</li>`).join('');
-        document.getElementById('missingList').innerHTML = (data.missing_points || []).map(m => `<li>${m}</li>`).join('');
+        // Breakdown Table
+        const breakdown = Array.isArray(data.breakdown) ? data.breakdown : [];
+        const breakdownContainer = document.getElementById('breakdownContainer');
+        if (breakdown.length > 0) {
+          document.getElementById('breakdownBody').innerHTML = breakdown.map(item => `
+            <tr>
+              <td class="px-3 py-2 font-medium text-slate-900">${esc(item.question_label)}</td>
+              <td class="px-3 py-2 font-semibold text-indigo-700 whitespace-nowrap">${esc(item.score)} / ${esc(item.max_marks)}</td>
+              <td class="px-3 py-2 text-slate-600">${esc(item.remarks)}</td>
+            </tr>
+          `).join('');
+          breakdownContainer.classList.remove('hidden');
+        } else {
+          breakdownContainer.classList.add('hidden');
+        }
+
+        document.getElementById('strengthsList').innerHTML = (data.strengths || []).map(s => `<li>${esc(s)}</li>`).join('');
+        document.getElementById('missingList').innerHTML = (data.missing_points || []).map(m => `<li>${esc(m)}</li>`).join('');
         document.getElementById('tipsText').textContent = data.improvement_tips || '';
         document.getElementById('modelAnswerText').textContent = data.model_answer || '';
 
