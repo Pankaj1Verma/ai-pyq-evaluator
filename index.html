@@ -48,13 +48,13 @@
             <option value="tcp">Differentiate between TCP and UDP protocols with examples. (5 Marks)</option>
             <option value="osi">Explain the 7 layers of the OSI model briefly. (10 Marks)</option>
           </select>
-          <textarea id="questionInput" rows="3" placeholder="Type ya paste karein apna PYQ question..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+          <textarea id="questionInput" rows="3" placeholder="Type or paste your PYQ question here..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
         </div>
 
         <!-- Question: Photo Mode -->
         <div id="qSection-image" class="hidden">
           <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-5 cursor-pointer hover:border-indigo-400 bg-slate-50">
-            <span class="text-sm font-medium text-slate-700">Question ki Photo select karein (JPG/PNG)</span>
+            <span class="text-sm font-medium text-slate-700">Select Question Photo (JPG/PNG)</span>
             <span class="text-xs text-slate-400 mt-1">Max size: 3 MB</span>
             <input type="file" id="qImageInput" accept="image/*" onchange="handleFileUpload(event, 'question', 'image')" class="hidden" />
           </label>
@@ -67,8 +67,8 @@
         <!-- Question: PDF Mode -->
         <div id="qSection-pdf" class="hidden">
           <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-5 cursor-pointer hover:border-indigo-400 bg-slate-50">
-            <span class="text-sm font-medium text-slate-700">Question Paper PDF select karein (.pdf)</span>
-            <span class="text-xs text-slate-400 mt-1">Max size: 3 MB — Marks auto-detect ho jayenge</span>
+            <span class="text-sm font-medium text-slate-700">Select Question Paper PDF (.pdf)</span>
+            <span class="text-xs text-slate-400 mt-1">Max size: 3 MB — Marks will be auto-detected</span>
             <input type="file" id="qPdfInput" accept="application/pdf" onchange="handleFileUpload(event, 'question', 'pdf')" class="hidden" />
           </label>
           <div id="qPdfPreview" class="hidden mt-2 p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-800 flex items-center justify-between">
@@ -109,13 +109,13 @@
 
         <!-- Answer: Text Mode -->
         <div id="aSection-text">
-          <textarea id="answerInput" rows="6" placeholder="Apna answer yahan type ya paste karein..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+          <textarea id="answerInput" rows="6" placeholder="Type or paste your answer here..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
         </div>
 
         <!-- Answer: Photo Mode -->
         <div id="aSection-image" class="hidden">
           <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:border-indigo-400 bg-slate-50">
-            <span class="text-sm font-medium text-slate-700">Handwritten Answer ki Photo upload karein</span>
+            <span class="text-sm font-medium text-slate-700">Upload Handwritten Answer Photo</span>
             <span class="text-xs text-slate-400 mt-1">JPG / PNG — Max size: 3 MB</span>
             <input type="file" id="aImageInput" accept="image/*" onchange="handleFileUpload(event, 'answer', 'image')" class="hidden" />
           </label>
@@ -128,7 +128,7 @@
         <!-- Answer: PDF Mode -->
         <div id="aSection-pdf" class="hidden">
           <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:border-indigo-400 bg-slate-50">
-            <span class="text-sm font-medium text-slate-700">Answer Sheet PDF upload karein (.pdf)</span>
+            <span class="text-sm font-medium text-slate-700">Upload Answer Sheet PDF (.pdf)</span>
             <span class="text-xs text-slate-400 mt-1">Max size: 3 MB</span>
             <input type="file" id="aPdfInput" accept="application/pdf" onchange="handleFileUpload(event, 'answer', 'pdf')" class="hidden" />
           </label>
@@ -155,15 +155,15 @@
         <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 font-bold text-xl">📄</div>
         <h3 class="font-semibold text-slate-800">Evaluation Report</h3>
         <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
-          Left side mein question aur apna answer (Text, Photo ya PDF) daalein. Marks auto-detect hokar question-wise report yahan show hogi.
+          Enter the question and your answer (Text, Photo, or PDF) on the left. Marks will be auto-detected and your question-wise report will appear here.
         </p>
       </div>
 
       <!-- Loading State -->
       <div id="loadingState" class="hidden my-auto text-center py-12">
         <div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-3"></div>
-        <p class="text-sm font-medium text-slate-700">AI aapka answer check kar raha hai...</p>
-        <p class="text-xs text-slate-400 mt-1">PDF/Photo aur marks read karne mein 5–10 second lag sakte hain</p>
+        <p class="text-sm font-medium text-slate-700">AI is evaluating your answer...</p>
+        <p class="text-xs text-slate-400 mt-1">Reading PDF/Photo and detecting marks may take 5–10 seconds</p>
       </div>
 
       <!-- Result State -->
@@ -195,12 +195,12 @@
         </div>
 
         <div>
-          <h4 class="text-xs font-bold uppercase tracking-wide text-emerald-700 mb-1.5">Strengths (Sahi Points)</h4>
+          <h4 class="text-xs font-bold uppercase tracking-wide text-emerald-700 mb-1.5">Strengths</h4>
           <ul id="strengthsList" class="list-disc pl-5 text-sm text-slate-700 space-y-1"></ul>
         </div>
 
         <div>
-          <h4 class="text-xs font-bold uppercase tracking-wide text-rose-700 mb-1.5">Missing Points (Kahan Marks Kate)</h4>
+          <h4 class="text-xs font-bold uppercase tracking-wide text-rose-700 mb-1.5">Missing Points</h4>
           <ul id="missingList" class="list-disc pl-5 text-sm text-slate-700 space-y-1"></ul>
         </div>
 
@@ -273,7 +273,7 @@
       if (!file) return;
 
       if (file.size > 3 * 1024 * 1024) {
-        showError('File size 3 MB se zyada hai. Kripya 3 MB se chhoti photo ya PDF upload karein.');
+        showError('File size exceeds 3 MB. Please upload a photo or PDF smaller than 3 MB.');
         event.target.value = '';
         return;
       }
@@ -331,16 +331,16 @@
       const textAnswer = document.getElementById('answerInput').value.trim();
 
       if (questionTab === 'text' && !question) {
-        return showError('Kripya question type karein ya Photo/PDF upload karein.');
+        return showError('Please type a question or upload a Photo/PDF.');
       }
       if (questionTab !== 'text' && !questionBase64) {
-        return showError('Kripya question ki Photo ya PDF select karein.');
+        return showError('Please select a Question Photo or PDF.');
       }
       if (answerTab === 'text' && !textAnswer) {
-        return showError('Kripya apna answer type karein ya Photo/PDF upload karein.');
+        return showError('Please type your answer or upload a Photo/PDF.');
       }
       if (answerTab !== 'text' && !answerBase64) {
-        return showError('Kripya answer ki Photo ya PDF select karein.');
+        return showError('Please select an Answer Photo or PDF.');
       }
 
       document.getElementById('emptyState').classList.add('hidden');
